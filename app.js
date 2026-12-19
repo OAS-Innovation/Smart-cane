@@ -614,8 +614,7 @@ function settings() {
             )) +
         button("switch", t("تغيير وضع الجوال", "Change phone role"), "secondary"),
     ) +
-    button("paste", t("إدخال رابط العرض", "Enter shared link"), "secondary") +
-    (Relay.valid() ? button("copy", t("نسخ رابط الجوالين", "Copy shared link"), "secondary") : "") +
+    (Relay.valid() ? button("copy", t("نسخ رابط المرافق", "Copy caregiver link"), "secondary") : "") +
     card(
       heading("phone", t("على الآيفون", "On iPhone")) +
         "<p>" +
@@ -783,8 +782,8 @@ function linkControls() {
         button("connect", icon("bt") + t("اتصال بالعصا", "Connect cane"), "", 'id="connect"') +
         '<small class="hint">' +
         t(
-          "اختر Smart Cane. إذا طلب الجوال رمز الاقتران، تجده في بداية ملف Start-AR.txt.",
-          "Select Smart Cane. If prompted, use the Bluetooth PIN at the top of Start-AR.txt.",
+          "اختر Smart Cane ووافق على طلب البلوتوث إذا ظهر. يتم الربط تلقائيًا.",
+          "Select Smart Cane and accept the Bluetooth prompt if it appears. Sharing is set up automatically.",
         ) +
         "</small></div>"
       : card(
@@ -798,19 +797,22 @@ function linkControls() {
             button("copy", t("نسخ رابط الواجهة", "Copy app link"), "secondary"),
         )
     : "";
-  return (
-    (!Relay.valid() || error === "link"
-      ? card(
-          heading("radio", t("افتح رابط العرض", "Use your demo link")) +
-            "<p>" +
-            t(
-              "الصق رابط العرض الأصلي مرة واحدة قبل الاتصال بالعصا. بعدها انسخ رابط الجوالين من الإعدادات وأرسله للمرافق فقط.",
-              "Before connecting, paste the original shared link once. Then copy the new link from Settings and send it only to your caregiver.",
-            ) +
-            "</p>" +
-            button("paste", t("إدخال رابط العرض", "Enter shared link"), "secondary"),
-        )
-      : "") + direct
+  if (primary())
+    return (
+      direct +
+      '<div id="shareCane" hidden>' +
+      button("copy", icon("person") + t("نسخ رابط المرافق", "Copy caregiver link"), "secondary") +
+      "</div>"
+    );
+  if (Relay.valid()) return "";
+  return card(
+    heading("person", t("رابط المرافق", "Caregiver link")) +
+      "<p>" +
+      t(
+        "افتح الرابط المرسل من الجوال الأساسي. بعد اتصاله بالعصا يظهر زر «نسخ رابط المرافق».",
+        "Open the link sent from the primary phone. After connecting to the cane it offers Copy caregiver link.",
+      ) +
+      "</p>",
   );
 }
 function render() {
@@ -944,7 +946,10 @@ function updateLinks() {
       "Another primary phone is active. Select Caregiver or close it and wait 15 s.",
     );
   else if (error === "link" && (page !== "home" || Relay.valid()))
-    issue = t("افتح رابط العرض الكامل للمشاركة.", "Open the full demo link to share.");
+    issue = t(
+      "تعذّر الربط. افتح رابط المرافق من الجوال الأساسي.",
+      "Open the caregiver link from the primary phone.",
+    );
   else if (!primary() && linked && !connected) {
     issue = !online
       ? t("انقطع اتصال هذا الجوال بالخدمة.", "This phone lost the cloud connection.")
@@ -970,7 +975,7 @@ function updateLinks() {
     issue = t("تعذر حفظ التنبيهات على العصا.", "Cannot persist cane alerts.");
   if ($("lost").textContent !== issue) $("lost").textContent = issue;
   $("lost").hidden = !issue;
-  if ($("backup")) {
+  if ($("backup") && location.origin !== CaneSite.service) {
     const back = $("backup");
     back.hidden = !(Relay.valid() && error === "network");
     if (!back.hidden) {
@@ -992,6 +997,7 @@ function updateLinks() {
       : t("استئناف المشاركة", "Resume sharing");
   }
   if (page !== "home") return;
+  if ($("shareCane")) $("shareCane").hidden = !(connected && linked && Relay.valid());
   if ($("direct")) {
     $("direct").hidden = connected;
     $("connect").disabled = pairing;
@@ -1185,17 +1191,6 @@ async function handle(a, key, k, b) {
     restart();
     return true;
   }
-  if (a === "paste") {
-    const raw = prompt(t("الصق رابط العرض الكامل هنا", "Paste the full shared link"));
-    if (raw === null) return true;
-    try {
-      history.replaceState(null, "", CaneSite.importLink(raw));
-      location.reload();
-    } catch {
-      say(t("الرابط غير مكتمل", "Incomplete link"));
-    }
-    return true;
-  }
   if (a === "copy") {
     try {
       await navigator.clipboard.writeText(Relay.url());
@@ -1222,6 +1217,20 @@ async function handle(a, key, k, b) {
         }
       }
       if (!s) throw Error("pair");
+      try {
+        const session = await CaneBLE.session();
+        await Relay.fromCane(session);
+        history.replaceState(null, "", Relay.url());
+      } catch {
+        if (!Relay.valid())
+          say(
+            t(
+              "البلوتوث متصل. حدّث برنامج العصا للربط التلقائي.",
+              "Bluetooth connected. Update the cane firmware for automatic sharing.",
+            ),
+          );
+      }
+      if (!CaneBLE.live()) throw Error("offline");
       accept(s, true);
       wake();
     }

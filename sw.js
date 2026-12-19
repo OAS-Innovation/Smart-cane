@@ -1,6 +1,6 @@
 const root = self.registration.scope,
   prefix = "sc-pages:" + root + ":",
-  CACHE = prefix + "v2";
+  CACHE = prefix + "v3";
 const assets = [
   "./",
   "style.css",

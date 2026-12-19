@@ -100,6 +100,15 @@ const CaneBLE = (() => {
     return { ...s, alerts: log };
   }
   const poll = () => serial(snapshot);
+  // Separate encrypted characteristic, never added to the telemetry snapshot.
+  const session = () =>
+    serial(async (g) => {
+      const service = await device.gatt.getPrimaryService(uuid(0));
+      const c = await service.getCharacteristic(uuid(4));
+      const value = new TextDecoder().decode(await c.readValue());
+      if (g !== generation || !/^[a-f0-9]{48}$/.test(value)) throw Error("session");
+      return value;
+    });
   function send(op, body) {
     return serial(async (g) => {
       const c = command;
@@ -120,5 +129,5 @@ const CaneBLE = (() => {
       return s;
     });
   }
-  return { pair, live, supported, reset, poll, send };
+  return { pair, live, supported, reset, poll, send, session };
 })();

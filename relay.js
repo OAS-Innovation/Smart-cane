@@ -65,7 +65,7 @@ const Relay = (() => {
     room = localStorage.getItem(CaneSite.prefix + "lite-secret") || "";
     return room;
   };
-  const url = () => CaneSite.base + "#" + room;
+  const url = () => CaneSite.base + (valid() ? "#" + room : "");
   const valid = () => /^[a-f0-9]{48}$/.test(room);
   const setup = async () => {
     device =
@@ -83,7 +83,7 @@ const Relay = (() => {
     primary = r === "primary";
     await Promise.resolve();
     if (!valid()) {
-      signal(false, "link");
+      signal(false, primary ? "" : "link");
       return;
     }
     await setup();
@@ -149,6 +149,18 @@ const Relay = (() => {
     shared = valid();
     signal(true, shared ? "" : "link");
   }
+  async function fromCane(value) {
+    if (!primary || !/^[a-f0-9]{48}$/.test(value)) throw Error("session");
+    if (room === value && key) return;
+    shared = false;
+    room = value;
+    await setup();
+    try {
+      localStorage.setItem(CaneSite.prefix + "lite-secret", room);
+    } catch {}
+    shared = localStorage.getItem(CaneSite.prefix + "lite-pause") !== "yes";
+    signal(true);
+  }
   setHash();
-  return { start, now, publish, submit, deliver: tick, url, valid, revoke, resume };
+  return { start, fromCane, now, publish, submit, deliver: tick, url, valid, revoke, resume };
 })();
