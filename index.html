@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Smart Cane" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#f4f8f5" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./style.css" />
+    <title>Smart Cane</title>
+  </head>
+  <body>
+    <main>
+      <aside class="demo" id="previewOnly" hidden></aside>
+      <button class="alert" data-action="sos" id="urgent" hidden></button>
+      <div role="alert" id="lost" hidden></div>
+      <a class="secondary" id="backup" rel="noreferrer" hidden></a>
+      <div class="stack" id="content"></div>
+    </main>
+    <div id="note" role="status"></div>
+    <script src="./config.js"></script>
+    <script src="./art.js"></script>
+    <script src="./morse.js"></script>
+    <script src="./relay.js"></script>
+    <script src="./ble.js"></script>
+    <script src="./places.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
